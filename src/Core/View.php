@@ -53,10 +53,11 @@ final class View
             throw new \RuntimeException("Template not found: {$template}");
         }
         // Inject helpers + flash + csrf into the template scope.
+        // Accept either '_csrf' or 'csrf' key from controllers.
         $e       = [self::class, 'e'];
-        $csrf    = $data['_csrf'] ?? null;
-        $flash   = $data['_flash'] ?? [];
-        unset($data['_csrf'], $data['_flash']);
+        $csrf    = $data['_csrf'] ?? $data['csrf'] ?? null;
+        $flash   = $data['_flash'] ?? $data['flash'] ?? [];
+        unset($data['_csrf'], $data['_flash'], $data['csrf'], $data['flash']);
         extract($data, EXTR_SKIP);
         ob_start();
         include $file;

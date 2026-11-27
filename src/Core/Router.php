@@ -90,7 +90,12 @@ final class Router
                     $allowed[] = $routeMethod;
                     continue;
                 }
-                $handler(array_merge($ctx, ['params' => $params]));
+                $result = $handler(array_merge($ctx, ['params' => $params]));
+                // If the handler returns a Response, send it (the
+                // controller pattern returns Response from each method).
+                if ($result instanceof \App\Core\Response) {
+                    $result->send();
+                }
                 return;
             }
         }

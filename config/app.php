@@ -25,7 +25,12 @@ return [
 
     'database' => [
         // SQLite only — embedded in PHP via ext-sqlite3, no server required.
+        // Default path is absolute (relative to project root) so it works
+        // regardless of CWD when PHP built-in server sets docroot=public/.
         'path'      => getenv('DB_PATH') ?: __DIR__ . '/../storage/blog.sqlite',
+        // If DB_PATH is a relative path (from .env), resolve it against the
+        // project root so it works under any CWD.
+        'base'      => dirname(__DIR__),
         // Busy timeout in ms — avoids "database is locked" under concurrent reads.
         'timeout'   => 5000,
         // WAL: readers never block writers; recommended for production.

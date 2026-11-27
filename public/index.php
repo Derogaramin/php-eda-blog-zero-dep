@@ -81,15 +81,10 @@ $container = new App\Core\Container();
 $container->bind('config', $config);
 require __DIR__ . '/../src/bootstrap.php';
 
-// === 7. Ensure database exists and is migrated ===
-$dbPath = (string) $config->get('database.path');
-if (!is_file($dbPath)) {
-    // Auto-touch the file
-    touch($dbPath);
-}
+// === 7. Ensure database exists and is migrated (Database factory resolves path) ===
 $container->get(App\Core\Database::class);
 $migrator = new App\Core\Migrator($container->get(App\Core\Database::class), dirname(__DIR__) . '/migrations');
-$migrator->ensureSchema();
+$migrator->ensureTable();
 $applied = $migrator->migrate();
 if ($applied !== []) {
     $logger->info('Migrations applied: {list}', ['list' => implode(', ', $applied)]);
@@ -102,4 +97,13 @@ require __DIR__ . '/../src/routes.php';
 // === 9. Dispatch ===
 $request = App\Core\Request::fromGlobals();
 App\Core\Session::start();
-$router->dispatch($request->method, $request->path);
+
+// Build the shared context that every handler receives: the CSRF signer
+// (for form tokens + verification) and the current user (for nav rendering).
+$ctx = [
+    '_csrf'    => $container->get(App\Core\Csrf::class),
+    'user'     => App\Service\AuthService::current(),
+    'container' => $container,
+    'request'  => $request,
+];
+$router->dispatch($request->method, $request->path, $ctx);

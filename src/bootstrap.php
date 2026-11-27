@@ -37,12 +37,28 @@ use App\Support\Slugify;
 /** @var Config $config */
 
 // === 1. Core services ===
-$container->set(Database::class, fn (Container $c): Database => new Database([
-    'path'    => $config->get('database.path'),
-    'timeout' => $config->get('database.timeout', 5000),
-    'journal' => $config->get('database.journal', 'WAL'),
-    'foreign' => $config->get('database.foreign', true),
-]));
+$container->set(Database::class, function (Container $c) use ($config): Database {
+    $path = (string) $config->get('database.path');
+    // Resolve relative paths against the project root so the built-in
+    // server (docroot=public/) still finds the SQLite file.
+    if (!str_starts_with($path, '/') && !str_starts_with($path, '\\')) {
+        $base = (string) $config->get('database.base', dirname(__DIR__));
+        $path = rtrim($base, '/') . '/' . ltrim($path, '/');
+    }
+    $dir = dirname($path);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+    if (!is_file($path)) {
+        touch($path);
+    }
+    return new Database([
+        'path'    => $path,
+        'timeout' => $config->get('database.timeout', 5000),
+        'journal' => $config->get('database.journal', 'WAL'),
+        'foreign' => $config->get('database.foreign', true),
+    ]);
+});
 
 $container->set(Logger::class, fn (Container $c): Logger => new Logger(
     $config->get('app.env') === 'production'
@@ -95,41 +111,41 @@ $container->set(CommentService::class, fn (Container $c): CommentService => new 
 ));
 
 // === 7. Wire event subscribers (this is the heart of EDA) ===
-$container->bind('event_subscribers', function () use ($container, $config): array {
-    $cacheDir = dirname(__DIR__) . '/storage/cache/';
-    $search = $container->get(SearchIndexHandler::class);
-    $search->ensureSchema();
+// Instantiate SearchIndexHandler directly (the container set() below is
+// registered AFTER this block, so we cannot rely on $container->get()).
+$search = new SearchIndexHandler($container->get(Database::class), $container->get(PostRepository::class));
+$search->ensureSchema();
+$container->set(SearchIndexHandler::class, fn () => $search);
 
-    return [
-        // Each subscriber is [event-class, handler]
-        ['*',                                   new AuditLogHandler($container->get(EventStore::class))],
-        [\App\Event\Domain\PostCreated::class,  new CacheInvalidateHandler($cacheDir)],
-        [\App\Event\Domain\PostUpdated::class,  new CacheInvalidateHandler($cacheDir)],
-        [\App\Event\Domain\PostPublished::class,new CacheInvalidateHandler($cacheDir)],
-        [\App\Event\Domain\PostDeleted::class,  new CacheInvalidateHandler($cacheDir)],
-        [\App\Event\Domain\CommentPosted::class,new CacheInvalidateHandler($cacheDir)],
-        [\App\Event\Domain\PostCreated::class,  new FeedRegenerateHandler($cacheDir)],
-        [\App\Event\Domain\PostUpdated::class,  new FeedRegenerateHandler($cacheDir)],
-        [\App\Event\Domain\PostPublished::class,new FeedRegenerateHandler($cacheDir)],
-        [\App\Event\Domain\PostDeleted::class,  new FeedRegenerateHandler($cacheDir)],
-        [\App\Event\Domain\PostCreated::class,  $search],
-        [\App\Event\Domain\PostUpdated::class,  $search],
-        [\App\Event\Domain\PostPublished::class,$search],
-        [\App\Event\Domain\PostDeleted::class,  $search],
-        [\App\Event\Domain\UserRegistered::class, new NotificationHandler($container->get(Logger::class))],
-        [\App\Event\Domain\PostPublished::class, new NotificationHandler($container->get(Logger::class))],
-        [\App\Event\Domain\CommentPosted::class,  new NotificationHandler($container->get(Logger::class))],
-        [\App\Event\Domain\CommentPosted::class,  new RateLimitHandler($container->get(Database::class))],
-    ];
-});
+$cacheDir = dirname(__DIR__) . '/storage/cache/';
+// All subscribers, eagerly instantiated.
+$subscribers = [
+    // Audit handler subscribes to ALL domain events (denoted by '*').
+    ['*',                                   new AuditLogHandler($container->get(EventStore::class))],
+    [\App\Event\Domain\PostCreated::class,  new CacheInvalidateHandler($cacheDir)],
+    [\App\Event\Domain\PostUpdated::class,  new CacheInvalidateHandler($cacheDir)],
+    [\App\Event\Domain\PostPublished::class,new CacheInvalidateHandler($cacheDir)],
+    [\App\Event\Domain\PostDeleted::class,  new CacheInvalidateHandler($cacheDir)],
+    [\App\Event\Domain\CommentPosted::class,new CacheInvalidateHandler($cacheDir)],
+    [\App\Event\Domain\PostCreated::class,  new FeedRegenerateHandler($cacheDir)],
+    [\App\Event\Domain\PostUpdated::class,  new FeedRegenerateHandler($cacheDir)],
+    [\App\Event\Domain\PostPublished::class,new FeedRegenerateHandler($cacheDir)],
+    [\App\Event\Domain\PostDeleted::class,  new FeedRegenerateHandler($cacheDir)],
+    [\App\Event\Domain\PostCreated::class,  $search],
+    [\App\Event\Domain\PostUpdated::class,  $search],
+    [\App\Event\Domain\PostPublished::class,$search],
+    [\App\Event\Domain\PostDeleted::class,  $search],
+    [\App\Event\Domain\UserRegistered::class, new NotificationHandler($container->get(Logger::class))],
+    [\App\Event\Domain\PostPublished::class, new NotificationHandler($container->get(Logger::class))],
+    [\App\Event\Domain\CommentPosted::class,  new NotificationHandler($container->get(Logger::class))],
+    [\App\Event\Domain\CommentPosted::class,  new RateLimitHandler($container->get(Database::class))],
+];
 
 // Register subscribers with the dispatcher eagerly.
 $dispatcher = $container->get(Dispatcher::class);
-$subscribers = $container->value('event_subscribers');
 foreach ($subscribers as [$eventClass, $handler]) {
     if ($eventClass === '*') {
         // Audit handler subscribes to all domain events.
-        // Loop over the domain event classes we know about.
         foreach ([
             \App\Event\Domain\UserRegistered::class,
             \App\Event\Domain\UserLoggedIn::class,
@@ -146,3 +162,42 @@ foreach ($subscribers as [$eventClass, $handler]) {
         $dispatcher->subscribe($eventClass, $handler);
     }
 }
+
+// === 8. Controllers ===
+$container->set(\App\Controller\HomeController::class, fn (Container $c): \App\Controller\HomeController => new \App\Controller\HomeController(
+    $c->get(PostRepository::class),
+    $c->get(View::class),
+    $config,
+));
+
+$container->set(\App\Controller\PostController::class, fn (Container $c): \App\Controller\PostController => new \App\Controller\PostController(
+    $c->get(PostRepository::class),
+    $c->get(CommentRepository::class),
+    $c->get(PostService::class),
+    $c->get(CommentService::class),
+    $c->get(View::class),
+    $config,
+    $c->get(Markdown::class),
+));
+
+$container->set(\App\Controller\AuthController::class, fn (Container $c): \App\Controller\AuthController => new \App\Controller\AuthController(
+    $c->get(AuthService::class),
+    $c->get(View::class),
+    $config,
+));
+
+$container->set(\App\Controller\AdminController::class, fn (Container $c): \App\Controller\AdminController => new \App\Controller\AdminController(
+    $c->get(PostRepository::class),
+    $c->get(CommentRepository::class),
+    $c->get(UserRepository::class),
+    $c->get(CommentService::class),
+    $c->get(EventStore::class),
+    $c->get(View::class),
+    $config,
+));
+
+$container->set(\App\Controller\FeedController::class, fn (Container $c): \App\Controller\FeedController => new \App\Controller\FeedController(
+    $c->get(PostRepository::class),
+    $config,
+    dirname(__DIR__) . '/storage/cache/',
+));
