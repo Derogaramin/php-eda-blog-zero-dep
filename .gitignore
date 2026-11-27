@@ -18,3 +18,7 @@ storage/*.sqlite-shm
 *.swp
 *.swo
 *~
+
+# Keep empty dirs
+!storage/logs/.gitkeep
+!storage/cache/.gitkeep
