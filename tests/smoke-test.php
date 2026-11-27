@@ -56,9 +56,6 @@ assert_true(!str_contains($out, '<a href="javascript'), 'Markdown does not rende
 
 // --- 5. View rendering ---
 $view = new App\Core\View(dirname(__DIR__) . '/views');
-$tmpFile = tempnam(sys_get_temp_dir(), 'viewtest_') . '.php';
-rename($tmpFile, $tmpFile);
-copy(__DIR__ . '/fixture_view.php', $tmpFile . '/test.php'); // not needed if using a real view
 // Use the actual home view:
 try {
     $body = $view->render('errors/404', ['title' => 'X', 'user' => null, 'appName' => 'EDA Blog']);
