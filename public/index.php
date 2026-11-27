@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Front controller — entry point for every HTTP request.
+ *
+ * Flow:
+ *   1. Load .env if present (dev only)
+ *   2. Boot autoloader
+ *   3. Load config
+ *   4. Configure session
+ *   5. Register error handler
+ *   6. Run migrations if database missing (zero-touch setup)
+ *   7. Build container + wire subscribers
+ *   8. Build router + register routes
+ *   9. Dispatch request
+ *
+ * For production, set APP_KEY, APP_DEBUG=false, and serve via nginx+PHP-FPM
+ * pointing the document root at this `public/` directory.
+ *
+ * @package App
+ */
+
+// === 1. Load .env (dev convenience — production uses real env vars) ===
+$envFile = __DIR__ . '/../.env';
+if (is_file($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#')) {
+            continue;
+        }
+        if (!str_contains($line, '=')) {
+            continue;
+        }
+        [$key, $value] = explode('=', $line, 2);
+        $key = trim($key);
+        $value = trim($value);
+        // Strip surrounding quotes
+        if (strlen($value) >= 2 && $value[0] === '"' && $value[strlen($value) - 1] === '"') {
+            $value = substr($value, 1, -1);
+        }
+        if (getenv($key) === false) {
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $value;
+        }
+    }
+}
+
+// === 2. Boot autoloader ===
+require __DIR__ . '/../src/Core/Autoloader.php';
+$loader = new App\Core\Autoloader();
+$loader->addNamespace('App\\', dirname(__DIR__) . '/src');
+$loader->register();
+
+// === 3. Load config ===
+$config = new App\Core\Config(__DIR__ . '/../config/app.php');
+
+// === 4. Configure session ===
+App\Core\Session::configure([
+    'name'      => (string) $config->get('session.name', 'eda_blog'),
+    'lifetime'  => (int) $config->get('session.lifetime', 0),
+    'path'      => (string) $config->get('session.path', '/'),
+    'domain'    => (string) $config->get('session.domain', ''),
+    'secure'    => (bool) $config->get('session.secure', false),
+    'httponly'  => (bool) $config->get('session.httponly', true),
+    'samesite'  => (string) $config->get('session.samesite', 'Strict'),
+]);
+
+// === 5. Error handler ===
+$logger = new App\Core\Logger(
+    dirname(__DIR__) . '/storage/logs/app.log',
+    $config->get('app.debug') ? 'debug' : 'info'
+);
+$errHandler = new App\Core\ErrorHandler($logger, (bool) $config->get('app.debug'));
+$errHandler->register();
+
+// === 6. Build container ===
+$container = new App\Core\Container();
+$container->bind('config', $config);
+require __DIR__ . '/../src/bootstrap.php';
+
+// === 7. Ensure database exists and is migrated ===
+$dbPath = (string) $config->get('database.path');
+if (!is_file($dbPath)) {
+    // Auto-touch the file
+    touch($dbPath);
+}
+$container->get(App\Core\Database::class);
+$migrator = new App\Core\Migrator($container->get(App\Core\Database::class), dirname(__DIR__) . '/migrations');
+$migrator->ensureSchema();
+$applied = $migrator->migrate();
+if ($applied !== []) {
+    $logger->info('Migrations applied: {list}', ['list' => implode(', ', $applied)]);
+}
+
+// === 8. Build router ===
+$router = new App\Core\Router();
+require __DIR__ . '/../src/routes.php';
+
+// === 9. Dispatch ===
+$request = App\Core\Request::fromGlobals();
+App\Core\Session::start();
+$router->dispatch($request->method, $request->path);
