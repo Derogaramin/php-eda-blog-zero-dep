@@ -1,0 +1,20 @@
+# Runtime storage (do not version data)
+storage/logs/*.log
+storage/cache/*
+storage/*.sqlite
+storage/*.sqlite-journal
+storage/*.sqlite-wal
+storage/*.sqlite-shm
+
+# Build / package artifacts
+*.zip
+/dist/
+/.phpunit.result.cache
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
