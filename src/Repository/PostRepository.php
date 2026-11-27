@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Post repository — encapsulates SQLite access for blog posts.
+ *
+ * @package App\Repository
+ * @security-level data
+ */
+
+namespace App\Repository;
+
+use App\Core\Database;
+use App\Domain\Post;
+
+final class PostRepository
+{
+    public function __construct(
+        private Database $db,
+    ) {
+    }
+
+    public function create(
+        string $slug,
+        string $title,
+        string $excerpt,
+        string $bodyMarkdown,
+        int $authorId,
+        string $status,
+        ?string $publishedAt = null,
+    ): int {
+        $now = date('c');
+        $this->db->execute(
+            'INSERT INTO posts (slug, title, excerpt, body_markdown, author_id, status, '
+            . 'published_at, created_at, updated_at) '
+            . 'VALUES (:slug, :title, :excerpt, :body, :author, :status, :pub, :created, :updated)',
+            [
+                'slug'    => $slug,
+                'title'   => $title,
+                'excerpt' => $excerpt,
+                'body'    => $bodyMarkdown,
+                'author'  => $authorId,
+                'status'  => $status,
+                'pub'     => $status === 'published' ? ($publishedAt ?? $now) : null,
+                'created' => $now,
+                'updated' => $now,
+            ]
+        );
+
+        return $this->db->lastInsertId();
+    }
+
+    public function update(
+        int $id,
+        string $slug,
+        string $title,
+        string $excerpt,
+        string $bodyMarkdown,
+        string $status,
+        ?string $publishedAt = null,
+    ): void {
+        $now = date('c');
+        $this->db->execute(
+            'UPDATE posts SET slug = :slug, title = :title, excerpt = :excerpt, '
+            . 'body_markdown = :body, status = :status, published_at = :pub, '
+            . 'updated_at = :updated WHERE id = :id',
+            [
+                'id'      => $id,
+                'slug'    => $slug,
+                'title'   => $title,
+                'excerpt' => $excerpt,
+                'body'    => $bodyMarkdown,
+                'status'  => $status,
+                'pub'     => $status === 'published' ? ($publishedAt ?? $now) : null,
+                'updated' => $now,
+            ]
+        );
+    }
+
+    public function softDelete(int $id): void
+    {
+        $this->db->execute(
+            'UPDATE posts SET status = :status, deleted_at = :at WHERE id = :id',
+            ['status' => 'deleted', 'at' => date('c'), 'id' => $id]
+        );
+    }
+
+    public function findById(int $id): ?Post
+    {
+        $row = $this->db->fetchOne(
+            'SELECT p.*, u.name AS author_name, '
+            . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = :approved) AS comment_count '
+            . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+            . 'WHERE p.id = :id',
+            ['approved' => 'approved', 'id' => $id]
+        );
+        return $row === null ? null : Post::fromRow($row);
+    }
+
+    public function findBySlug(string $slug): ?Post
+    {
+        $row = $this->db->fetchOne(
+            'SELECT p.*, u.name AS author_name, '
+            . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = :approved) AS comment_count '
+            . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+            . 'WHERE p.slug = :slug AND p.status != :deleted',
+            ['approved' => 'approved', 'slug' => $slug, 'deleted' => 'deleted']
+        );
+        return $row === null ? null : Post::fromRow($row);
+    }
+
+    public function slugExists(string $slug, ?int $excludeId = null): bool
+    {
+        $sql = 'SELECT COUNT(*) FROM posts WHERE slug = :slug';
+        $params = ['slug' => $slug];
+        if ($excludeId !== null) {
+            $sql .= ' AND id != :id';
+            $params['id'] = $excludeId;
+        }
+        return (int) $this->db->fetchScalar($sql, $params) > 0;
+    }
+
+    /** @return array<int, Post> published posts, newest first */
+    public function published(int $page = 1, int $perPage = 6): array
+    {
+        $offset = max(0, ($page - 1) * $perPage);
+        $rows = $this->db->query(
+            'SELECT p.*, u.name AS author_name, '
+            . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = :approved) AS comment_count '
+            . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+            . 'WHERE p.status = :published '
+            . 'ORDER BY p.published_at DESC LIMIT :limit OFFSET :offset',
+            [
+                'approved'  => 'approved',
+                'published' => 'published',
+                'limit'     => $perPage,
+                'offset'    => $offset,
+            ]
+        );
+        return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
+    }
+
+    public function countPublished(): int
+    {
+        return (int) $this->db->fetchScalar(
+            'SELECT COUNT(*) FROM posts WHERE status = :published',
+            ['published' => 'published']
+        );
+    }
+
+    /** @return array<int, Post> all (including drafts), newest first — for admin */
+    public function all(int $limit = 100): array
+    {
+        $rows = $this->db->query(
+            'SELECT p.*, u.name AS author_name, '
+            . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = :approved) AS comment_count '
+            . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+            . 'WHERE p.status != :deleted '
+            . 'ORDER BY p.updated_at DESC LIMIT :limit',
+            ['approved' => 'approved', 'deleted' => 'deleted', 'limit' => $limit]
+        );
+        return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
+    }
+
+    /** @return array<int, Post> recent published — for RSS feed */
+    public function recentPublished(int $limit = 20): array
+    {
+        $rows = $this->db->query(
+            'SELECT p.*, u.name AS author_name '
+            . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+            . 'WHERE p.status = :published '
+            . 'ORDER BY p.published_at DESC LIMIT :limit',
+            ['published' => 'published', 'limit' => $limit]
+        );
+        return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
+    }
+
+    /** Search published posts (LIKE-based, simple). */
+    public function searchPublished(string $query, int $limit = 10): array
+    {
+        $rows = $this->db->query(
+            'SELECT p.*, u.name AS author_name '
+            . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+            . 'WHERE p.status = :published '
+            . 'AND (p.title LIKE :q1 OR p.excerpt LIKE :q2 OR p.body_markdown LIKE :q3) '
+            . 'ORDER BY p.published_at DESC LIMIT :limit',
+            [
+                'published' => 'published',
+                'q1'        => "%{$query}%",
+                'q2'        => "%{$query}%",
+                'q3'        => "%{$query}%",
+                'limit'     => $limit,
+            ]
+        );
+        return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
+    }
+
+    /** For sitemap: only published posts. */
+    public function publishedSlugs(): array
+    {
+        $rows = $this->db->query(
+            'SELECT slug, published_at, updated_at FROM posts WHERE status = :published ORDER BY published_at DESC',
+            ['published' => 'published']
+        );
+        return array_map(static fn (array $r): array => [
+            'slug'        => (string) $r['slug'],
+            'publishedAt' => (string) $r['published_at'],
+            'updatedAt'   => (string) $r['updated_at'],
+        ], $rows);
+    }
+}
