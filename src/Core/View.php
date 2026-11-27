@@ -23,12 +23,30 @@ final class View
     }
 
     /**
+     * Register a global `e()` helper function so templates can call
+     * `e($value)` without having to import View on every included file.
+     * Idempotent — safe to call multiple times.
+     */
+    public static function registerHelpers(): void
+    {
+        if (function_exists('e')) {
+            return;
+        }
+        // Declaring inside a namespaced method normally creates App\Core\e;
+        // wrap the declaration in an explicit global-namespace block to
+        // make it truly global.
+        eval('namespace { function e(mixed $value): string { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8"); } }');
+    }
+
+    /**
      * Render a template.
      *
      * @param array<string, mixed> $data
      */
     public function render(string $template, array $data = []): string
     {
+        // Ensure global helper exists before any template is included.
+        self::registerHelpers();
         $safe = str_replace(['..', '\\'], '', $template);
         $file = $this->dir . '/' . $safe . '.php';
         if (!is_file($file)) {

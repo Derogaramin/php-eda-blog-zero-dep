@@ -17,11 +17,6 @@ namespace App\Core;
 
 final class Csrf
 {
-    public static function configure(private string $appKey): void
-    {
-        // App key di-inject via dependency container.
-    }
-
     public function __construct(
         private string $appKey,
     ) {

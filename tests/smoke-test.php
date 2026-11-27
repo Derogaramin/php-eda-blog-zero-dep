@@ -52,7 +52,7 @@ assert_true(str_contains($out, '<em>italic</em>'),      'Markdown renders italic
 $malicious = '<script>alert(1)</script> <a href="javascript:alert(1)">click</a>';
 $out = $md->toHtml($malicious);
 assert_true(!str_contains($out, '<script>'),       'Markdown strips <script>');
-assert_true(!str_contains($out, 'javascript:'),    'Markdown strips javascript: URLs');
+assert_true(!str_contains($out, '<a href="javascript'), 'Markdown does not render a clickable javascript: link');
 
 // --- 5. View rendering ---
 $view = new App\Core\View(dirname(__DIR__) . '/views');

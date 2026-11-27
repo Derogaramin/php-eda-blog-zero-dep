@@ -1,10 +1,11 @@
+<?php use App\Core\View; ?>
 </main>
 
 <footer class="site-footer">
   <div class="container">
     <div class="footer-cols">
       <div class="footer-col">
-        <h3><?= View::e($appName ?? 'EDA Blog') ?></h3>
+        <h3><?= e($appName ?? 'EDA Blog') ?></h3>
         <p>یک وبلاگ رویدادمحور با PHP خالص — بدون Composer، بدون vendor/.</p>
       </div>
       <div class="footer-col">
@@ -27,7 +28,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© <?= date('Y') ?> <?= View::e($appName ?? 'EDA Blog') ?> — ساخت‌شده با PHP <?= PHP_VERSION ?></span>
+      <span>© <?= date('Y') ?> <?= e($appName ?? 'EDA Blog') ?> — ساخت‌شده با PHP <?= PHP_VERSION ?></span>
     </div>
   </div>
 </footer>
