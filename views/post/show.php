@@ -17,7 +17,7 @@ include __DIR__ . '/../layout/header.php';
     <h1 class="post-title"><?= View::e($post->title) ?></h1>
     <div class="post-meta">
       <?php if ($post->authorName !== null): ?>
-        <span class="post-author">نوشتهٔ <strong><?= View::e($post->authorName) ?></strong></span>
+        <span class="post-author">نوشتهٔ <strong><a href="/author/<?= (int) $post->authorId ?>"><?= View::e($post->authorName) ?></a></strong></span>
       <?php endif; ?>
       <span class="post-comments-link">
         <a href="#comments"><?= count($comments) ?> نظر</a>

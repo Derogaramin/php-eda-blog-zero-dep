@@ -200,6 +200,19 @@ $container->set(\App\Controller\SearchController::class, fn (Container $c): \App
     $config,
 ));
 
+$container->set(\App\Controller\AuthorController::class, fn (Container $c): \App\Controller\AuthorController => new \App\Controller\AuthorController(
+    $c->get(UserRepository::class),
+    $c->get(PostRepository::class),
+    $c->get(View::class),
+    $config,
+));
+
+$container->set(\App\Controller\ArchiveController::class, fn (Container $c): \App\Controller\ArchiveController => new \App\Controller\ArchiveController(
+    $c->get(Database::class),
+    $c->get(View::class),
+    $config,
+));
+
 $container->set(\App\Controller\AuthController::class, fn (Container $c): \App\Controller\AuthController => new \App\Controller\AuthController(
     $c->get(AuthService::class),
     $c->get(View::class),

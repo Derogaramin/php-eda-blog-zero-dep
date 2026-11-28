@@ -1172,6 +1172,73 @@ textarea.markdown-input {
   align-items: center;
 }
 
+/* ===== Archive ===== */
+.archive-tree {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.archive-month {
+  margin-bottom: var(--space-8);
+}
+.archive-month-title {
+  font-size: 1.25rem;
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.archive-month-title a {
+  color: var(--fg);
+}
+.archive-month-title a:hover {
+  color: var(--accent);
+}
+.archive-count {
+  color: var(--fg-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  margin-inline-start: var(--space-2);
+}
+.archive-month-posts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.archive-month-posts li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px dashed var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.archive-month-posts li:last-child {
+  border-bottom: none;
+}
+.archive-month-posts time {
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 8em;
+}
+.archive-month-posts a {
+  color: var(--fg);
+  font-weight: 500;
+}
+.archive-month-posts a:hover {
+  color: var(--accent);
+}
+.archive-month-posts.expanded li {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-4) 0;
+}
+.archive-excerpt {
+  color: var(--fg-muted);
+  font-size: 0.9rem;
+  margin: var(--space-1) 0 0;
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 720px) {
   .site-header .container {

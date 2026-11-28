@@ -85,6 +85,13 @@ $router->get('/tag/{slug}',   fn (array $ctx) => $container->get(\App\Controller
 // Search
 $router->get('/search',       fn (array $ctx) => $container->get(\App\Controller\SearchController::class)->search($ctx));
 
+// Authors
+$router->get('/author/{id}',  fn (array $ctx) => $container->get(\App\Controller\AuthorController::class)->show($ctx));
+
+// Archive
+$router->get('/archive',      fn (array $ctx) => $container->get(\App\Controller\ArchiveController::class)->index($ctx));
+$router->get('/archive/{month}', fn (array $ctx) => $container->get(\App\Controller\ArchiveController::class)->month($ctx));
+
 // === Admin (guarded inline) ===
 $router->get('/admin',                function (array $ctx) use ($container, $requireAdmin) {
     $requireAdmin();

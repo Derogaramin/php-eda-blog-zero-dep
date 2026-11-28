@@ -42,6 +42,7 @@ $activeNav = $activeNav ?? '';
     </form>
     <nav class="site-nav" aria-label="اصلی">
       <a href="/" class="<?= $activeNav === 'home' ? 'active' : '' ?>">خانه</a>
+      <a href="/archive" class="<?= $activeNav === 'archive' ? 'active' : '' ?>">آرشیو</a>
       <a href="/tags" class="<?= $activeNav === 'tags' ? 'active' : '' ?>">تگ‌ها</a>
       <a href="/about" class="<?= $activeNav === 'about' ? 'active' : '' ?>">درباره</a>
       <a href="/feed.xml" aria-label="خوراک RSS">RSS</a>
