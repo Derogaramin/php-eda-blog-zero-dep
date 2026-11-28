@@ -78,6 +78,15 @@ $router->post('/logout',  fn (array $ctx) => $container->get(AuthController::cla
 $router->get('/feed.xml',    fn (array $ctx) => $container->get(FeedController::class)->rss($ctx));
 $router->get('/sitemap.xml', fn (array $ctx) => $container->get(FeedController::class)->sitemap($ctx));
 $router->get('/robots.txt',  fn (array $ctx) => $container->get(FeedController::class)->robots($ctx));
+$router->get('/feed.opml',   fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->opml($ctx));
+
+// JSON REST API (read-only)
+$router->get('/api/posts',                fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->posts($ctx));
+$router->get('/api/posts/{slug}',         fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->post($ctx));
+$router->get('/api/posts/{slug}/comments',fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->postComments($ctx));
+$router->get('/api/tags',                 fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->tags($ctx));
+$router->get('/api/tag/{slug}',           fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->tag($ctx));
+$router->get('/api/stats',                fn (array $ctx) => $container->get(\App\Controller\ApiController::class)->stats($ctx));
 
 // Tags
 $router->get('/tags',         fn (array $ctx) => $container->get(\App\Controller\TagController::class)->cloud($ctx));

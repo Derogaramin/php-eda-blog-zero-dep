@@ -223,6 +223,15 @@ $container->set(\App\Controller\ArchiveController::class, fn (Container $c): \Ap
     $config,
 ));
 
+$container->set(\App\Controller\ApiController::class, fn (Container $c): \App\Controller\ApiController => new \App\Controller\ApiController(
+    $c->get(PostRepository::class),
+    $c->get(CommentRepository::class),
+    $c->get(\App\Repository\TagRepository::class),
+    $c->get(UserRepository::class),
+    $c->get(Database::class),
+    $config,
+));
+
 $container->set(\App\Controller\AuthController::class, fn (Container $c): \App\Controller\AuthController => new \App\Controller\AuthController(
     $c->get(AuthService::class),
     $c->get(View::class),
