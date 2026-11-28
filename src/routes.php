@@ -78,6 +78,10 @@ $router->post('/logout',  fn (array $ctx) => $container->get(AuthController::cla
 $router->get('/feed.xml',    fn (array $ctx) => $container->get(FeedController::class)->rss($ctx));
 $router->get('/sitemap.xml', fn (array $ctx) => $container->get(FeedController::class)->sitemap($ctx));
 
+// Tags
+$router->get('/tags',         fn (array $ctx) => $container->get(\App\Controller\TagController::class)->cloud($ctx));
+$router->get('/tag/{slug}',   fn (array $ctx) => $container->get(\App\Controller\TagController::class)->show($ctx));
+
 // === Admin (guarded inline) ===
 $router->get('/admin',                function (array $ctx) use ($container, $requireAdmin) {
     $requireAdmin();

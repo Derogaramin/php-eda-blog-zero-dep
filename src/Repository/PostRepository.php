@@ -209,4 +209,48 @@ final class PostRepository
             'updatedAt'   => (string) $r['updated_at'],
         ], $rows);
     }
+
+    /**
+     * Related posts — posts that share tags with the given post,
+     * or by the same author if no shared tags. Excludes the post itself.
+     *
+     * @return array<int, Post>
+     */
+    public function relatedTo(int $postId, int $limit = 3): array
+    {
+        // Strategy: tag-based similarity, then same-author fallback.
+        $rows = $this->db->query(
+            'SELECT p.*, u.name AS author_name, '
+            . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = \'approved\') AS comment_count '
+            . 'FROM posts p '
+            . 'LEFT JOIN users u ON u.id = p.author_id '
+            . 'JOIN post_tags pt ON pt.post_id = p.id '
+            . 'WHERE p.status = \'published\' '
+            . 'AND p.id != :pid '
+            . 'AND pt.tag_id IN (SELECT tag_id FROM post_tags WHERE post_id = :pid2) '
+            . 'GROUP BY p.id '
+            . 'ORDER BY COUNT(pt.tag_id) DESC, p.published_at DESC '
+            . 'LIMIT :limit',
+            ['pid' => $postId, 'pid2' => $postId, 'limit' => $limit]
+        );
+        if (count($rows) < $limit) {
+            // Fall back to same-author posts.
+            $existing = array_map(static fn (array $r): int => (int) $r['id'], $rows);
+            $excluded = array_merge([$postId], $existing);
+            $placeholders = implode(',', array_fill(0, count($excluded), '?'));
+            $sql = 'SELECT p.*, u.name AS author_name, '
+                 . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = \'approved\') AS comment_count '
+                 . 'FROM posts p LEFT JOIN users u ON u.id = p.author_id '
+                 . 'WHERE p.status = \'published\' '
+                 . 'AND p.id NOT IN (' . $placeholders . ') '
+                 . 'AND p.author_id = (SELECT author_id FROM posts WHERE id = ?) '
+                 . 'ORDER BY p.published_at DESC LIMIT ?';
+            $params = $excluded;
+            $params[] = $postId;
+            $params[] = $limit - count($rows);
+            $extra = $this->db->query($sql, $params);
+            $rows = array_merge($rows, $extra);
+        }
+        return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
+    }
 }

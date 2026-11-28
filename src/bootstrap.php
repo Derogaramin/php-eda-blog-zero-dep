@@ -76,6 +76,7 @@ $container->set(Logger::class, function (Container $c) use ($config): Logger {
 $container->set(UserRepository::class,    fn (Container $c): UserRepository    => new UserRepository($c->get(Database::class)));
 $container->set(PostRepository::class,    fn (Container $c): PostRepository    => new PostRepository($c->get(Database::class)));
 $container->set(CommentRepository::class, fn (Container $c): CommentRepository => new CommentRepository($c->get(Database::class)));
+$container->set(\App\Repository\TagRepository::class, fn (Container $c): \App\Repository\TagRepository => new \App\Repository\TagRepository($c->get(Database::class), $c->get(Slugify::class)));
 
 // === 3. Event infrastructure ===
 $container->set(Dispatcher::class, fn (Container $c): Dispatcher => new Dispatcher($c->get(Logger::class)));
@@ -101,6 +102,7 @@ $container->set(PostService::class, fn (Container $c): PostService => new PostSe
     $c->get(PostRepository::class),
     $c->get(Dispatcher::class),
     $c->get(Slugify::class),
+    $c->get(\App\Repository\TagRepository::class),
 ));
 
 $container->set(CommentService::class, fn (Container $c): CommentService => new CommentService(
@@ -118,6 +120,7 @@ $search->ensureSchema();
 $container->set(SearchIndexHandler::class, fn () => $search);
 
 $cacheDir = dirname(__DIR__) . '/storage/cache/';
+$tagHandler = new \App\Handler\TagHandler($cacheDir);
 // All subscribers, eagerly instantiated.
 $subscribers = [
     // Audit handler subscribes to ALL domain events (denoted by '*').
@@ -139,6 +142,7 @@ $subscribers = [
     [\App\Event\Domain\PostPublished::class, new NotificationHandler($container->get(Logger::class))],
     [\App\Event\Domain\CommentPosted::class,  new NotificationHandler($container->get(Logger::class))],
     [\App\Event\Domain\CommentPosted::class,  new RateLimitHandler($container->get(Database::class))],
+    [\App\Event\Domain\TagsSynced::class,     $tagHandler],
 ];
 
 // Register subscribers with the dispatcher eagerly.
@@ -155,6 +159,7 @@ foreach ($subscribers as [$eventClass, $handler]) {
             \App\Event\Domain\PostPublished::class,
             \App\Event\Domain\PostDeleted::class,
             \App\Event\Domain\CommentPosted::class,
+            \App\Event\Domain\TagsSynced::class,
         ] as $domainEventClass) {
             $dispatcher->subscribe($domainEventClass, $handler);
         }
@@ -178,6 +183,14 @@ $container->set(\App\Controller\PostController::class, fn (Container $c): \App\C
     $c->get(View::class),
     $config,
     $c->get(Markdown::class),
+    $c->get(\App\Repository\TagRepository::class),
+));
+
+$container->set(\App\Controller\TagController::class, fn (Container $c): \App\Controller\TagController => new \App\Controller\TagController(
+    $c->get(\App\Repository\TagRepository::class),
+    $c->get(PostRepository::class),
+    $c->get(View::class),
+    $config,
 ));
 
 $container->set(\App\Controller\AuthController::class, fn (Container $c): \App\Controller\AuthController => new \App\Controller\AuthController(

@@ -29,6 +29,32 @@ include __DIR__ . '/../layout/header.php';
     <?= $bodyHtml /* already sanitized in Markdown::toHtml */ ?>
   </div>
 
+  <?php if (!empty($tags)): ?>
+    <footer class="post-tags">
+      <span class="post-tags-label">تگ‌ها:</span>
+      <ul class="tag-list">
+        <?php foreach ($tags as $tag): ?>
+          <li><a href="/tag/<?= rawurlencode($tag->slug) ?>" class="tag-pill"><?= e($tag->name) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </footer>
+  <?php endif; ?>
+
+  <?php if (!empty($related)): ?>
+    <section class="related-posts" aria-label="پست‌های مرتبط">
+      <h2 class="related-title">پست‌های مرتبط</h2>
+      <div class="related-grid">
+        <?php foreach ($related as $rel): ?>
+          <a href="/post/<?= rawurlencode($rel->slug) ?>" class="related-card">
+            <span class="related-date"><?= e(\App\Support\TimeFormatter::date((string) $rel->publishedAt)) ?></span>
+            <span class="related-title-text"><?= e($rel->title) ?></span>
+            <span class="related-excerpt"><?= e(mb_substr($rel->excerpt, 0, 100)) ?>...</span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
+
   <footer class="post-footer">
     <a href="/" class="back-link">→ بازگشت به فهرست</a>
   </footer>

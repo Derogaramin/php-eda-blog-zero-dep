@@ -154,17 +154,26 @@ final class Database
     /** Bind a parameter by name or position with correct type inference. */
     private function bind(\SQLite3Stmt $stmt, int|string $key, mixed $value): void
     {
-        $name = is_int($key) ? '?' . ($key + 1) : (str_starts_with($key, ':') ? $key : ':' . $key);
-        if ($value === null) {
-            $stmt->bindValue($name, null, SQLITE3_NULL);
-        } elseif (is_int($value)) {
-            $stmt->bindValue($name, $value, SQLITE3_INTEGER);
-        } elseif (is_float($value)) {
-            $stmt->bindValue($name, $value, SQLITE3_FLOAT);
-        } elseif (is_bool($value)) {
-            $stmt->bindValue($name, $value ? 1 : 0, SQLITE3_INTEGER);
+        // For positional `?` placeholders, SQLite3Stmt::bindValue expects
+        // the param to be the 1-indexed INTEGER position. For named
+        // placeholders, it must be the string `:name`.
+        if (is_int($key)) {
+            $param = $key + 1;             // int — positional
+        } elseif (str_starts_with($key, ':')) {
+            $param = $key;                 // already prefixed
         } else {
-            $stmt->bindValue($name, (string) $value, SQLITE3_TEXT);
+            $param = ':' . $key;           // named, prefix needed
+        }
+        if ($value === null) {
+            $stmt->bindValue($param, null, SQLITE3_NULL);
+        } elseif (is_int($value)) {
+            $stmt->bindValue($param, $value, SQLITE3_INTEGER);
+        } elseif (is_float($value)) {
+            $stmt->bindValue($param, $value, SQLITE3_FLOAT);
+        } elseif (is_bool($value)) {
+            $stmt->bindValue($param, $value ? 1 : 0, SQLITE3_INTEGER);
+        } else {
+            $stmt->bindValue($param, (string) $value, SQLITE3_TEXT);
         }
     }
 }

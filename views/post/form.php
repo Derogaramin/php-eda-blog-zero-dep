@@ -49,6 +49,14 @@ include __DIR__ . '/../layout/header.php';
       </select>
     </label>
 
+    <label>
+      <span>تگ‌ها (با کاما جدا کنید، حداکثر ۱۰ تگ)</span>
+      <input type="text" name="tags" maxlength="500"
+             value="<?= e($old['tags'] ?? '') ?>"
+             placeholder="مثال: PHP, معماری, EDA">
+      <small>تگ‌ها به‌صورت خودکار به اسلاگ URL-friendly تبدیل می‌شوند.</small>
+    </label>
+
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">
         <?= $post === null ? 'ایجاد پست' : 'ذخیره تغییرات' ?>

@@ -7,7 +7,8 @@ declare(strict_types=1);
  *
  * Setiap perintah memancarkan event domain. Status transisi (draft ->
  * published) dipancarkan sebagai PostPublished jika post sebelumnya
- * draft dan sekarang published.
+ * draft dan sekarang published. Tags dapat disinkronkan bersamaan
+ * dengan create/update dan memancarkan TagsSynced event terpisah.
  *
  * @package App\Service
  */
@@ -18,8 +19,10 @@ use App\Event\Domain\PostCreated;
 use App\Event\Domain\PostDeleted;
 use App\Event\Domain\PostPublished;
 use App\Event\Domain\PostUpdated;
+use App\Event\Domain\TagsSynced;
 use App\Event\Dispatcher;
 use App\Repository\PostRepository;
+use App\Repository\TagRepository;
 use App\Support\Slugify;
 
 final class PostService
@@ -28,15 +31,20 @@ final class PostService
         private PostRepository $posts,
         private Dispatcher $dispatcher,
         private Slugify $slugifier,
+        private ?TagRepository $tags = null,
     ) {
     }
 
+    /**
+     * @param array<int, string> $tagNames
+     */
     public function create(
         string $title,
         string $excerpt,
         string $bodyMarkdown,
         int $authorId,
         string $status,
+        array $tagNames = [],
     ): int {
         $slug = $this->uniqueSlug($title);
         $postId = $this->posts->create(
@@ -48,6 +56,11 @@ final class PostService
             status:       $status,
         );
 
+        if ($tagNames !== [] && $this->tags !== null) {
+            $this->tags->syncForPost($postId, $tagNames);
+            $this->dispatchTagsSynced($postId, $slug, $tagNames);
+        }
+
         if ($status === 'published') {
             $this->dispatcher->dispatch(new PostPublished(
                 postId:   $postId,
@@ -56,7 +69,6 @@ final class PostService
                 authorId: $authorId,
             ));
         }
-        // PostCreated fires after PostPublished so handlers see both signals.
         $this->dispatcher->dispatch(new PostCreated(
             postId:   $postId,
             slug:     $slug,
@@ -68,19 +80,22 @@ final class PostService
         return $postId;
     }
 
+    /**
+     * @param array<int, string> $tagNames
+     */
     public function update(
         int $id,
         string $title,
         string $excerpt,
         string $bodyMarkdown,
         string $status,
+        array $tagNames = [],
     ): void {
         $existing = $this->posts->findById($id);
         if ($existing === null) {
             throw new \DomainException('Post tidak ditemukan');
         }
         $wasDraft = $existing->isDraft();
-        // Reuse existing slug if title unchanged; else generate a new unique one.
         if ($existing->title === $title) {
             $slug = $existing->slug;
         } else {
@@ -95,7 +110,11 @@ final class PostService
             status:       $status,
         );
 
-        // Status transition: draft -> published
+        if ($this->tags !== null) {
+            $this->tags->syncForPost($id, $tagNames);
+            $this->dispatchTagsSynced($id, $slug, $tagNames);
+        }
+
         if ($wasDraft && $status === 'published') {
             $this->dispatcher->dispatch(new PostPublished(
                 postId:   $id,
@@ -127,6 +146,29 @@ final class PostService
             slug:      $existing->slug,
             deleterId: $deleterId,
             soft:      $soft,
+        ));
+    }
+
+    /**
+     * @param array<int, string> $tagNames
+     */
+    private function dispatchTagsSynced(int $postId, string $slug, array $tagNames): void
+    {
+        $slugs = [];
+        foreach ($tagNames as $name) {
+            $name = trim((string) $name);
+            if ($name !== '') {
+                // Re-derive the same slug the repository would use, so the
+                // event carries canonical slugs that match what's stored.
+                $slugs[] = preg_replace('/[^a-z0-9\-]+/', '', strtolower(
+                    str_replace(' ', '-', $name)
+                )) ?: 'tag';
+            }
+        }
+        $this->dispatcher->dispatch(new TagsSynced(
+            postId:   $postId,
+            postSlug: $slug,
+            tagSlugs: $slugs,
         ));
     }
 

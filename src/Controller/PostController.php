@@ -34,7 +34,25 @@ final class PostController
         private View $view,
         private Config $config,
         private Markdown $markdown,
+        private ?\App\Repository\TagRepository $tags = null,
     ) {
+    }
+
+    /** Parse comma-separated tag string into an array of clean names. */
+    private function parseTags(string $raw): array
+    {
+        $tags = [];
+        // The /u flag is REQUIRED so PCRE treats the pattern as UTF-8 code
+        // points, not bytes. Without it, the byte 0xd8 (which appears in
+        // many Persian letters) would match the Persian comma byte 0xd8
+        // and split Persian words at wrong boundaries.
+        foreach (preg_split('/[,،]/u', $raw) ?: [] as $piece) {
+            $t = trim($piece);
+            if ($t !== '') {
+                $tags[] = mb_substr($t, 0, 60);
+            }
+        }
+        return array_slice($tags, 0, 10);
     }
 
     public function show(array $ctx): Response
@@ -47,6 +65,8 @@ final class PostController
         $comments = $this->comments->approvedForPost($post->id);
         $bodyHtml = $this->markdown->toHtml($post->bodyMarkdown);
         $allowComments = (bool) $this->config->get('blog.allow_comments', true);
+        $tags = $this->tags !== null ? $this->tags->forPost($post->id) : [];
+        $related = $this->posts->relatedTo($post->id, 3);
 
         $body = $this->view->render('post/show', [
             'title'         => $post->title . ' — ' . $this->config->get('app.name'),
@@ -54,6 +74,8 @@ final class PostController
             'bodyHtml'      => $bodyHtml,
             'comments'      => $comments,
             'allowComments' => $allowComments,
+            'tags'          => $tags,
+            'related'       => $related,
             'user'          => AuthService::current(),
             'flash'         => [
                 'success' => Session::flash('success'),
@@ -73,7 +95,7 @@ final class PostController
             'post'    => null,
             'user'    => AuthService::current(),
             'errors'  => [],
-            'old'     => ['title' => '', 'excerpt' => '', 'body' => '', 'status' => 'draft'],
+            'old'     => ['title' => '', 'excerpt' => '', 'body' => '', 'status' => 'draft', 'tags' => ''],
             'csrf'    => $ctx['_csrf'] ?? null,
         ]);
         return (new Response())->html($body);
@@ -93,19 +115,19 @@ final class PostController
           ->required('status')->in('status', ['draft', 'published']);
         $excerpt = trim((string) ($_POST['excerpt'] ?? ''));
         if ($excerpt === '') {
-            // Auto-excerpt from body
             $bodyText = strip_tags((string) $_POST['body']);
             $excerpt = mb_substr($bodyText, 0, (int) $this->config->get('blog.excerpt_length', 280));
             if (mb_strlen($bodyText) > mb_strlen($excerpt)) {
                 $excerpt .= '...';
             }
         }
+        $tagNames = $this->parseTags((string) ($_POST['tags'] ?? ''));
         if ($v->fails()) {
             $body = $this->view->render('post/form', [
                 'title'  => 'پست جدید',
                 'post'   => null,
                 'errors' => $v->errors(),
-                'old'    => $_POST,
+                'old'    => array_merge($_POST, ['tags' => (string) ($_POST['tags'] ?? '')]),
                 'user'   => AuthService::current(),
                 'csrf'   => $csrf,
             ]);
@@ -118,6 +140,7 @@ final class PostController
                 bodyMarkdown: trim((string) $_POST['body']),
                 authorId:     $user['id'],
                 status:       (string) $_POST['status'],
+                tagNames:     $tagNames,
             );
             $post = $this->posts->findById($postId);
             Session::flash('success', 'پست با موفقیت ساخته شد');
@@ -136,6 +159,13 @@ final class PostController
         if ($post === null) {
             return $this->notFound();
         }
+        // Fetch current tag names joined as comma-separated string
+        $tagNames = [];
+        if (isset($this->tags)) {
+            foreach ($this->tags->forPost($id) as $tag) {
+                $tagNames[] = $tag->name;
+            }
+        }
         $body = $this->view->render('post/form', [
             'title'  => 'ویرایش پست — ' . $this->config->get('app.name'),
             'post'   => $post,
@@ -145,6 +175,7 @@ final class PostController
                 'excerpt' => $post->excerpt,
                 'body'    => $post->bodyMarkdown,
                 'status'  => $post->status,
+                'tags'    => implode(', ', $tagNames),
             ],
             'user'   => AuthService::current(),
             'csrf'   => $ctx['_csrf'] ?? null,
@@ -186,12 +217,14 @@ final class PostController
             }
         }
         try {
+            $tagNames = $this->parseTags((string) ($_POST['tags'] ?? ''));
             $this->postService->update(
                 id:           $id,
                 title:        trim((string) $_POST['title']),
                 excerpt:      $excerpt,
                 bodyMarkdown: trim((string) $_POST['body']),
                 status:       (string) $_POST['status'],
+                tagNames:     $tagNames,
             );
             Session::flash('success', 'پست به‌روزرسانی شد');
             $post = $this->posts->findById($id);
