@@ -6,12 +6,47 @@
  *   - Auto-dismiss flash messages after 6s
  *   - Confirm delete actions
  *   - Auto-grow textareas
+ *   - Smooth-scroll for in-page anchors
+ *   - Active nav highlighting
+ *   - Theme toggle (light/dark) with localStorage persistence
+ *     and no FOUC (Flash Of Unstyled Content) — applies the saved
+ *     theme on DOMContentLoaded before the CSS paints.
  */
 
 (function () {
   'use strict';
 
-  // Auto-dismiss flash messages
+  // === Theme toggle ===
+  // Apply saved theme ASAP to avoid FOUC. This runs as soon as the
+  // script tag is parsed (deferred, but before DOMContentLoaded).
+  var THEME_KEY = 'eda_blog_theme';
+  var saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+
+  function toggleTheme() {
+    var current = document.documentElement.getAttribute('data-theme');
+    // If not set, infer from prefers-color-scheme
+    if (!current) {
+      current = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    var next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    // Update toggle button icon
+    var btn = document.querySelector('.theme-toggle');
+    if (btn) {
+      btn.setAttribute('aria-label', next === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک');
+      btn.textContent = next === 'dark' ? '☀' : '☾';
+    }
+  }
+
+  // Make the toggle available globally so the inline onclick can call it
+  window.toggleTheme = toggleTheme;
+
+  // === Auto-dismiss flash messages ===
   function dismissFlashes() {
     document.querySelectorAll('.flash').forEach(function (el) {
       setTimeout(function () {
@@ -23,10 +58,9 @@
     });
   }
 
-  // Auto-grow textareas
+  // === Auto-grow textareas ===
   function autoGrow() {
-    var inputs = document.querySelectorAll('textarea');
-    inputs.forEach(function (ta) {
+    document.querySelectorAll('textarea').forEach(function (ta) {
       function grow() {
         ta.style.height = 'auto';
         ta.style.height = ta.scrollHeight + 'px';
@@ -36,7 +70,7 @@
     });
   }
 
-  // Smooth-scroll for in-page anchors
+  // === Smooth-scroll for in-page anchors ===
   function smoothAnchors() {
     document.querySelectorAll('a[href^="#"]').forEach(function (a) {
       a.addEventListener('click', function (e) {
@@ -46,18 +80,18 @@
         if (!target) return;
         e.preventDefault();
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        // Also set focus for accessibility
         target.setAttribute('tabindex', '-1');
         target.focus({ preventScroll: true });
       });
     });
   }
 
-  // Highlight current nav link based on URL
+  // === Active nav highlighting ===
   function highlightNav() {
     var path = window.location.pathname;
     document.querySelectorAll('.site-nav a').forEach(function (a) {
       var href = a.getAttribute('href');
+      if (!href) return;
       if (href === path || (path.startsWith(href) && href !== '/')) {
         a.classList.add('active');
       } else if (href === '/' && (path === '/' || path === '')) {
@@ -66,11 +100,25 @@
     });
   }
 
+  // === Theme toggle button sync ===
+  function syncThemeButton() {
+    var btn = document.querySelector('.theme-toggle');
+    if (!btn) return;
+    var current = document.documentElement.getAttribute('data-theme');
+    if (!current) {
+      current = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    btn.setAttribute('aria-label', current === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک');
+    btn.textContent = current === 'dark' ? '☀' : '☾';
+    btn.addEventListener('click', toggleTheme);
+  }
+
   function init() {
     dismissFlashes();
     autoGrow();
     smoothAnchors();
     highlightNav();
+    syncThemeButton();
   }
 
   if (document.readyState === 'loading') {

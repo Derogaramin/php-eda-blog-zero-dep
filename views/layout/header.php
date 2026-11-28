@@ -65,6 +65,7 @@ $seoData = $seoData ?? ['title' => $title ?? ''];
         <a href="/login" class="<?= $activeNav === 'login' ? 'active' : '' ?>">ورود</a>
         <a href="/register" class="<?= $activeNav === 'register' ? 'active' : '' ?>">ثبت‌نام</a>
       <?php endif; ?>
+      <button type="button" class="theme-toggle" aria-label="تغییر تم">☾</button>
     </nav>
   </div>
 </header>

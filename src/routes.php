@@ -77,6 +77,7 @@ $router->post('/logout',  fn (array $ctx) => $container->get(AuthController::cla
 // Feeds
 $router->get('/feed.xml',    fn (array $ctx) => $container->get(FeedController::class)->rss($ctx));
 $router->get('/sitemap.xml', fn (array $ctx) => $container->get(FeedController::class)->sitemap($ctx));
+$router->get('/robots.txt',  fn (array $ctx) => $container->get(FeedController::class)->robots($ctx));
 
 // Tags
 $router->get('/tags',         fn (array $ctx) => $container->get(\App\Controller\TagController::class)->cloud($ctx));

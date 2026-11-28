@@ -58,6 +58,34 @@ final class FeedController
             ->setBody($body);
     }
 
+    /** Dynamic robots.txt — uses APP_URL for the sitemap reference. */
+    public function robots(array $ctx): Response
+    {
+        $baseUrl = rtrim((string) $this->config->get('app.url'), '/');
+        $body = <<<TXT
+# EDA Blog — robots.txt
+# Generated dynamically; APP_URL = {$baseUrl}
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /logout
+Disallow: /post/*/comment
+Disallow: /search
+
+Crawl-delay: 1
+
+Sitemap: {$baseUrl}/sitemap.xml
+TXT;
+        return (new Response())
+            ->setHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->setHeader('Cache-Control', 'public, max-age=3600')
+            ->setBody($body);
+    }
+
     private function renderRss(): string
     {
         $baseUrl = rtrim((string) $this->config->get('app.url'), '/');
