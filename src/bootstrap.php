@@ -193,6 +193,13 @@ $container->set(\App\Controller\TagController::class, fn (Container $c): \App\Co
     $config,
 ));
 
+$container->set(\App\Controller\SearchController::class, fn (Container $c): \App\Controller\SearchController => new \App\Controller\SearchController(
+    $c->get(Database::class),
+    $c->get(PostRepository::class),
+    $c->get(View::class),
+    $config,
+));
+
 $container->set(\App\Controller\AuthController::class, fn (Container $c): \App\Controller\AuthController => new \App\Controller\AuthController(
     $c->get(AuthService::class),
     $c->get(View::class),

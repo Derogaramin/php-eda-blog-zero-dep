@@ -30,6 +30,16 @@ $activeNav = $activeNav ?? '';
       <span class="brand-mark" aria-hidden="true">◈</span>
       <span class="brand-name"><?= View::e($appName) ?></span>
     </a>
+    <form method="get" action="/search" class="header-search" role="search">
+      <input type="search" name="q" placeholder="جستجو..." aria-label="جستجو در وبلاگ"
+             value="<?= isset($query) ? View::e($query) : '' ?>">
+      <button type="submit" aria-label="جستجو">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </form>
     <nav class="site-nav" aria-label="اصلی">
       <a href="/" class="<?= $activeNav === 'home' ? 'active' : '' ?>">خانه</a>
       <a href="/tags" class="<?= $activeNav === 'tags' ? 'active' : '' ?>">تگ‌ها</a>

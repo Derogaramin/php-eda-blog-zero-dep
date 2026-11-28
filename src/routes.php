@@ -82,6 +82,9 @@ $router->get('/sitemap.xml', fn (array $ctx) => $container->get(FeedController::
 $router->get('/tags',         fn (array $ctx) => $container->get(\App\Controller\TagController::class)->cloud($ctx));
 $router->get('/tag/{slug}',   fn (array $ctx) => $container->get(\App\Controller\TagController::class)->show($ctx));
 
+// Search
+$router->get('/search',       fn (array $ctx) => $container->get(\App\Controller\SearchController::class)->search($ctx));
+
 // === Admin (guarded inline) ===
 $router->get('/admin',                function (array $ctx) use ($container, $requireAdmin) {
     $requireAdmin();

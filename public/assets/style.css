@@ -1074,6 +1074,104 @@ textarea.markdown-input {
   line-height: 1.5;
 }
 
+/* ===== Header search ===== */
+.header-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: 280px;
+  margin: 0 var(--space-4);
+  position: relative;
+}
+.header-search input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-8);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.header-search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.header-search button {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  background: none;
+  border: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.header-search button:hover {
+  color: var(--accent);
+}
+
+/* ===== Search results page ===== */
+.search-form {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.search-input {
+  flex: 1;
+  font-size: 1.1rem;
+  padding: var(--space-3) var(--space-4);
+}
+.search-meta {
+  color: var(--fg-muted);
+  margin-bottom: var(--space-6);
+  font-size: 0.95rem;
+}
+.search-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.search-result-item {
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--border);
+}
+.search-result-item:last-child {
+  border-bottom: none;
+}
+.search-result-title {
+  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+}
+.search-result-title a {
+  color: var(--fg);
+}
+.search-result-title a:hover {
+  color: var(--accent);
+}
+.search-result-excerpt {
+  color: var(--fg-muted);
+  margin: 0 0 var(--space-2);
+  line-height: 1.6;
+}
+.search-result-excerpt strong {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0 0.2em;
+  border-radius: var(--radius-sm);
+}
+.search-result-meta {
+  display: flex;
+  gap: var(--space-4);
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+  align-items: center;
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 720px) {
   .site-header .container {
