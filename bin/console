@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * bin/console — single-entry CLI for administrative commands.
+ *
+ * Usage:
+ *   php bin/console <command> [args...]
+ *
+ * Commands:
+ *   migrate               Run pending migrations
+ *   create-user <name> <email> <password> [--role=reader|author|admin]
+ *   list-posts [--status=all|published|draft]
+ *   publish-post <id>     Transition a post from draft to published
+ *   unpublish-post <id>   Transition a post from published to draft
+ *   delete-post <id>      Soft-delete a post
+ *   reset-password <email> <new-password>
+ *   backup <path>         Copy the SQLite file to <path>
+ *   stats                 Print quick stats (posts, comments, users, events)
+ *   events [--limit=N]    Print recent events from the EventStore
+ *   cache:clear           Wipe storage/cache/*
+ *   maintenance:on        Create maintenance.flag — server returns 503
+ *   maintenance:off       Remove maintenance.flag
+ *
+ * @package App\Cli
+ */
+
+require __DIR__ . '/../src/Core/Autoloader.php';
+
+$loader = new App\Core\Autoloader();
+$loader->addNamespace('App\\', dirname(__DIR__) . '/src');
+$loader->register();
+
+// Load .env if present
+$envFile = __DIR__ . '/../.env';
+if (is_file($envFile)) {
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$k, $v] = explode('=', $line, 2);
+        $v = trim($v);
+        if (strlen($v) >= 2 && $v[0] === '"' && $v[strlen($v) - 1] === '"') {
+            $v = substr($v, 1, -1);
+        }
+        if (getenv(trim($k)) === false) {
+            putenv(trim($k) . '=' . $v);
+        }
+    }
+}
+
+$config = new App\Core\Config(__DIR__ . '/../config/app.php');
+$logger = new App\Core\Logger(dirname(__DIR__) . '/storage/logs/app.log', 'info');
+$container = new App\Core\Container();
+$container->bind('config', $config);
+require __DIR__ . '/../src/bootstrap.php';
+
+$db = $container->get(App\Core\Database::class);
+$migrator = new App\Core\Migrator($db, dirname(__DIR__) . '/migrations');
+$migrator->ensureTable();
+$applied = $migrator->migrate();
+if ($applied !== []) {
+    $logger->info('CLI migrations applied: {list}', ['list' => implode(', ', $applied)]);
+}
+
+$argv = $_SERVER['argv'] ?? [];
+array_shift($argv);
+$command = $argv[0] ?? '';
+array_shift($argv);
+
+$cli = new App\Cli\Console($container, $config, $logger);
+exit($cli->run($command, $argv));

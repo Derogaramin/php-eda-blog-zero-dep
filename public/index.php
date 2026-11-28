@@ -76,6 +76,31 @@ $logger = new App\Core\Logger(
 $errHandler = new App\Core\ErrorHandler($logger, (bool) $config->get('app.debug'));
 $errHandler->register();
 
+// === 5b. Maintenance mode — short-circuit BEFORE container bootstrap ===
+$maintenanceFlag = dirname(__DIR__) . '/storage/maintenance.flag';
+if (is_file($maintenanceFlag) && !str_starts_with($_SERVER['REQUEST_URI'] ?? '/', '/assets/')) {
+    http_response_code(503);
+    header('Retry-After: 3600');
+    header('Content-Type: text/html; charset=UTF-8');
+    $appName = $config->get('app.name', 'EDA Blog');
+    echo "<!doctype html><html lang=\"fa\" dir=\"rtl\"><head><meta charset=\"utf-8\">"
+       . "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+       . "<title>حالت تعمیر — {$appName}</title>"
+       . "<style>body{font-family:sans-serif;background:#f4f1ea;color:#1d1d1f;text-align:center;padding:3rem}"
+       . "h1{font-size:2rem}p{color:#6b6b70}</style></head><body>"
+       . "<h1>🔧 در حال به‌روزرسانی</h1>"
+       . "<p>سرور در حال تعمیر است. لطفاً بعداً دوباره تلاش کنید.</p>"
+       . "<p><small>" . e(file_get_contents($maintenanceFlag) ?: '') . "</small></p>"
+       . "</body></html>";
+    exit(0);
+}
+
+// Helper for maintenance page (defined early since we don't autoload yet)
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 // === 6. Build container ===
 $container = new App\Core\Container();
 $container->bind('config', $config);
