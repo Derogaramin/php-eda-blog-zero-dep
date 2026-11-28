@@ -4,11 +4,15 @@
 /** @var array $flash */
 /** @var \App\Core\Csrf|null $csrf */
 /** @var string $activeNav default '' */
+/** @var \App\Support\SeoHelper|null $seo */
+/** @var array $seoData */
 use App\Core\View;
 use App\Core\Config;
 use App\Service\AuthService;
 $appName = $appName ?? 'EDA Blog';
 $activeNav = $activeNav ?? '';
+$seo = $seo ?? null;
+$seoData = $seoData ?? ['title' => $title ?? ''];
 ?>
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -18,6 +22,11 @@ $activeNav = $activeNav ?? '';
   <meta name="generator" content="EDA Blog (zero-dep PHP)">
   <meta name="csrf-token" content="<?= View::e($csrf?->token() ?? '') ?>">
   <title><?= View::e($title) ?></title>
+  <?php if ($seo !== null): ?>
+  <?= $seo->render($seoData) ?>
+  <?php else: ?>
+  <meta name="description" content="<?= View::e($seoData['description'] ?? 'وبلاگ رویدادمحور با PHP خالص') ?>">
+  <?php endif; ?>
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="alternate" type="application/rss+xml" title="<?= View::e($appName) ?>" href="/feed.xml">
   <link rel="sitemap" type="application/xml" href="/sitemap.xml">

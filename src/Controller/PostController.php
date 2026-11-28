@@ -37,6 +37,7 @@ final class PostController
         private ?\App\Repository\TagRepository $tags = null,
         private ?\App\Event\Dispatcher $dispatcher = null,
         private ?\App\Support\ReadingTime $readingTime = null,
+        private ?\App\Support\SeoHelper $seo = null,
     ) {
     }
 
@@ -102,6 +103,15 @@ final class PostController
                 'error'   => Session::flash('error'),
             ],
             'csrf'            => $ctx['_csrf'] ?? null,
+            'seo'             => $this->seo,
+            'seoData'         => [
+                'title'        => $post->title,
+                'description'  => $post->excerpt,
+                'url'          => rtrim((string) $this->config->get('app.url'), '/') . '/post/' . rawurlencode($post->slug),
+                'type'         => 'article',
+                'publishedAt'  => $post->publishedAt,
+                'authorName'   => $post->authorName,
+            ],
         ]);
         return (new Response())->html($body);
     }

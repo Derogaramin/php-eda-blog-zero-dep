@@ -86,6 +86,10 @@ $container->set(EventStore::class, fn (Container $c): EventStore => new EventSto
 $container->set(Slugify::class,  fn (Container $c): Slugify  => new Slugify());
 $container->set(Markdown::class, fn (Container $c): Markdown => new Markdown());
 $container->set(\App\Support\ReadingTime::class, fn (Container $c): \App\Support\ReadingTime => new \App\Support\ReadingTime());
+$container->set(\App\Support\SeoHelper::class, fn (Container $c): \App\Support\SeoHelper => new \App\Support\SeoHelper(
+    (string) $config->get('app.url', 'http://localhost:8000'),
+    (string) $config->get('app.name', 'EDA Blog'),
+));
 $container->set(View::class, fn (Container $c): View => new View(__DIR__ . '/../views'));
 
 // === 5. CSRF ===
@@ -189,6 +193,7 @@ $container->set(\App\Controller\PostController::class, fn (Container $c): \App\C
     $c->get(\App\Repository\TagRepository::class),
     $c->get(Dispatcher::class),
     $c->get(\App\Support\ReadingTime::class),
+    $c->get(\App\Support\SeoHelper::class),
 ));
 
 $container->set(\App\Controller\TagController::class, fn (Container $c): \App\Controller\TagController => new \App\Controller\TagController(
