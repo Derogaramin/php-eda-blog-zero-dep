@@ -2,7 +2,27 @@
 
 > یک وبلاگ کامل و قابل استفاده در محیط پروداکشن، ساخته‌شده با **PHP خالص** بدون هیچ وابستگی خارجی (بدون Composer، بدون `vendor/`) و فقط با معماری **Event-Driven Architecture (EDA)**.
 
-این پروژه بر اساس فلسفه‌ی [php-zero-dep](https://github.com/andrbi102/php-zero-dep) ساخته شده: «بازآفرینی آگاهانه چرخ» — هر کامپوننت (اتولودر، روتر، DI، Event Bus، View، Logger) دست‌نویس است.
+[![PHP Version](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Zero Dependency](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
+[![Architecture: EDA](https://img.shields.io/badge/architecture-EDA-orange)](#معماری-eda)
+[![Persian RTL](https://img.shields.io/badge/lang-Farsi%20RTL-success)](#)
+[![Tests](https://img.shields.io/badge/tests-71%20passing-brightgreen)](#تست‌ها)
+
+---
+
+## نویسنده
+
+**Amin Derogar** — توسعه‌دهندهٔ Full-Stack
+
+- 🌐 وب‌سایت: [derogaramin.ir](https://derogaramin.ir)
+- 🐙 GitHub: [@Derogaramin](https://github.com/Derogaramin)
+- ✉️ ایمیل: [derogaramin@gmail.com](mailto:derogaramin@gmail.com)
+
+این پروژه بر اساس فلسفهٔ [php-zero-dep](https://github.com/andrbi102/php-zero-dep) ساخته شده: «بازآفرینی آگاهانهٔ چرخ» — هر کامپوننت (اتولودر، روتر، DI، Event Bus، View، Logger) دست‌نویس است.
+
+> **مخزن خواهر:** نسخهٔ MVC همین وبلاگ → [php-mvc-blog-zero-dep](https://github.com/Derogaramin/php-mvc-blog-zero-dep)
+> دو معماری متفاوت، همان فلسفهٔ Zero-Dependency، مقایسهٔ عملی EDA vs MVC در پروژه‌های واقعی.
 
 ## ویژگی‌ها
 
@@ -227,11 +247,30 @@ SELECT * FROM posts WHERE status='published';
 
 ## مجوز
 
-این پروژه به‌عنوان نمونه آموزشی منتشر شده است. می‌توانید آزادانه از آن استفاده کنید.
+این پروژه تحت مجوز **MIT** منتشر شده است. کپی‌رایت © 2026 [Amin Derogar](https://derogaramin.ir). برای جزئیات به فایل [LICENSE](LICENSE) مراجعه کنید.
 
 ## منابع
 
 - [php-zero-dep](https://github.com/andrbi102/php-zero-dep) — فریمورک مرجع
-- [ADR-0010: EDA](ADR/0010-eda.md) — تصمیم معماری
+- [ADR-0010: EDA](https://github.com/andrbi102/php-zero-dep/blob/main/ADR/0010-eda.md) — تصمیم معماری
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/) — امنیت
 - [PSR-14](https://www.php-fig.org/psr/psr-14/) — Event Dispatcher
+- [نسخهٔ MVC همین وبلاگ](https://github.com/Derogaramin/php-mvc-blog-zero-dep) — مقایسهٔ عملی دو معماری
+
+## نویسنده
+
+<table>
+  <tr>
+    <td width="80" valign="top">
+      <img src="https://avatars.githubusercontent.com/u/198945388?v=4" width="64" height="64" alt="Amin Derogar" style="border-radius: 50%;">
+    </td>
+    <td valign="top">
+      <strong>Amin Derogar</strong><br>
+      توسعه‌دهندهٔ Full-Stack · وب‌سایت: <a href="https://derogaramin.ir">derogaramin.ir</a><br>
+      GitHub: <a href="https://github.com/Derogaramin">@Derogaramin</a> ·
+      ایمیل: <a href="mailto:derogaramin@gmail.com">derogaramin@gmail.com</a>
+    </td>
+  </tr>
+</table>
+
+اگر این پروژه برایتان مفید بود، در GitHub یک ⭐ بدهید. Feedback و Pull Request هم خوش‌آمد است.

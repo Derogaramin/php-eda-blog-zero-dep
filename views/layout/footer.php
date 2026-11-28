@@ -26,9 +26,18 @@
           <li>Argon2id</li>
         </ul>
       </div>
+      <div class="footer-col">
+        <h3>نویسنده</h3>
+        <ul>
+          <li><a href="https://github.com/Derogaramin" target="_blank" rel="noopener">Amin Derogar</a></li>
+          <li><a href="https://derogaramin.ir" target="_blank" rel="noopener">derogaramin.ir</a></li>
+          <li><a href="mailto:derogaramin@gmail.com">ایمیل</a></li>
+          <li><a href="https://github.com/Derogaramin/php-eda-blog-zero-dep" target="_blank" rel="noopener">سورس پروژه</a></li>
+        </ul>
+      </div>
     </div>
     <div class="footer-bottom">
-      <span>© <?= date('Y') ?> <?= e($appName ?? 'EDA Blog') ?> — ساخت‌شده با PHP <?= PHP_VERSION ?></span>
+      <span>© <?= date('Y') ?> <?= e($appName ?? 'EDA Blog') ?> — توسعه‌یافته توسط <a href="https://github.com/Derogaramin" target="_blank" rel="noopener">Amin Derogar</a> با PHP <?= PHP_VERSION ?></span>
     </div>
   </div>
 </footer>

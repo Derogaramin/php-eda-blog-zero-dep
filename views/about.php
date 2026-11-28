@@ -52,5 +52,34 @@ include __DIR__ . '/layout/header.php';
     <li>ext-sodium برای رمزنگاری</li>
     <li>FTS5 برای جستجوی全文</li>
   </ul>
+
+  <h2>دربارهٔ نویسنده</h2>
+  <div class="author-card">
+    <img src="https://avatars.githubusercontent.com/u/198945388?v=4"
+         alt="Amin Derogar" class="author-avatar" width="96" height="96">
+    <div class="author-info">
+      <h3>Amin Derogar</h3>
+      <p class="author-bio">توسعه‌دهندهٔ Full-Stack و علاقه‌مند به معماری نرم‌افزار، PHP خالص، و سیستم‌های Zero-Dependency.</p>
+      <ul class="author-links">
+        <li><a href="https://github.com/Derogaramin" target="_blank" rel="noopener">GitHub — @Derogaramin</a></li>
+        <li><a href="https://derogaramin.ir" target="_blank" rel="noopener">وب‌سایت — derogaramin.ir</a></li>
+        <li><a href="mailto:derogaramin@gmail.com">ایمیل — derogaramin@gmail.com</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>پروژه‌های مرتبط</h2>
+  <ul>
+    <li>
+      <a href="https://github.com/Derogaramin/php-mvc-blog-zero-dep" target="_blank" rel="noopener">
+        php-mvc-blog-zero-dep
+      </a> — نسخهٔ MVC همین وبلاگ برای مقایسهٔ عملی دو معماری EDA و MVC.
+    </li>
+    <li>
+      <a href="https://github.com/andrbi102/php-zero-dep" target="_blank" rel="noopener">
+        php-zero-dep
+      </a> — فریمورک مرجع فلسفهٔ Zero-Dependency.
+    </li>
+  </ul>
 </section>
 <?php include __DIR__ . '/layout/footer.php'; ?>
