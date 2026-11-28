@@ -1310,6 +1310,127 @@ textarea.markdown-input {
   margin: var(--space-1) 0 0;
 }
 
+/* ===== Table of Contents ===== */
+.post-toc {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4);
+  margin-bottom: var(--space-8);
+  position: relative;
+}
+.post-toc::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: 3px;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+.post-toc-title {
+  font-size: 0.9rem;
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-muted);
+  margin: 0 0 var(--space-3);
+}
+.post-toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.post-toc-item {
+  padding: var(--space-1) 0;
+}
+.post-toc-item a {
+  color: var(--fg);
+  font-size: 0.95rem;
+  display: block;
+}
+.post-toc-item a:hover {
+  color: var(--accent);
+}
+.post-toc-level-2 { padding-inline-start: var(--space-4); }
+.post-toc-level-3 { padding-inline-start: var(--space-8); font-size: 0.9rem; }
+
+/* Heading anchor links — invisible until hover */
+.post-body h1, .post-body h2, .post-body h3,
+.post-body h4, .post-body h5, .post-body h6 {
+  position: relative;
+}
+.heading-anchor {
+  position: absolute;
+  inset-inline-end: 100%;
+  padding-inline-end: var(--space-2);
+  color: var(--fg-subtle);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.post-body h1:hover .heading-anchor,
+.post-body h2:hover .heading-anchor,
+.post-body h3:hover .heading-anchor,
+.post-body h4:hover .heading-anchor,
+.heading-anchor:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+}
+.heading-anchor::before {
+  content: '#';
+}
+
+/* ===== Share buttons ===== */
+.post-share {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.post-share-label {
+  color: var(--fg-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-inline-end: var(--space-2);
+}
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  font-family: inherit;
+}
+.share-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.share-twitter:hover    { background: #000; color: white; border-color: #000; }
+.share-facebook:hover   { background: #1877f2; color: white; border-color: #1877f2; }
+.share-telegram:hover   { background: #0088cc; color: white; border-color: #0088cc; }
+.share-whatsapp:hover   { background: #25d366; color: white; border-color: #25d366; }
+.share-email:hover      { background: var(--accent); color: white; border-color: var(--accent); }
+.share-copy:hover       { background: var(--success); color: white; border-color: var(--success); }
+.share-copy.copied      { background: var(--success); color: white; border-color: var(--success); }
+.share-copy.copied::after {
+  content: ' ✓';
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 720px) {
   .site-header .container {

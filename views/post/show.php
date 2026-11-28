@@ -31,9 +31,52 @@ include __DIR__ . '/../layout/header.php';
     </div>
   </header>
 
+  <?php if (!empty($toc)): ?>
+    <nav class="post-toc" aria-label="فهرست مطالب">
+      <h2 class="post-toc-title">فهرست مطالب</h2>
+      <ul class="post-toc-list">
+        <?php foreach ($toc as $h): ?>
+          <li class="post-toc-item post-toc-level-<?= (int) $h['level'] ?>">
+            <a href="#<?= e($h['id']) ?>"><?= e(html_entity_decode($h['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?></a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </nav>
+  <?php endif; ?>
+
   <div class="post-body markdown-body">
     <?= $bodyHtml /* already sanitized in Markdown::toHtml */ ?>
   </div>
+
+  <?php if (isset($postUrl)): ?>
+    <aside class="post-share" aria-label="اشتراک‌گذاری">
+      <span class="post-share-label">اشتراک‌گذاری:</span>
+      <a href="https://twitter.com/intent/tweet?url=<?= rawurlencode($postUrl) ?>&text=<?= rawurlencode($post->title) ?>"
+         target="_blank" rel="noopener" class="share-btn share-twitter" aria-label="اشتراک در توییتر">
+        𝕏
+      </a>
+      <a href="https://www.facebook.com/sharer/sharer.php?u=<?= rawurlencode($postUrl) ?>"
+         target="_blank" rel="noopener" class="share-btn share-facebook" aria-label="اشتراک در فیسبوک">
+        f
+      </a>
+      <a href="https://t.me/share/url?url=<?= rawurlencode($postUrl) ?>&text=<?= rawurlencode($post->title) ?>"
+         target="_blank" rel="noopener" class="share-btn share-telegram" aria-label="اشتراک در تلگرام">
+        ✈
+      </a>
+      <a href="https://wa.me/?text=<?= rawurlencode($post->title . ' ' . $postUrl) ?>"
+         target="_blank" rel="noopener" class="share-btn share-whatsapp" aria-label="اشتراک در واتساپ">
+        ✓
+      </a>
+      <a href="mailto:?subject=<?= rawurlencode($post->title) ?>&body=<?= rawurlencode($postUrl) ?>"
+         class="share-btn share-email" aria-label="ارسال با ایمیل">
+        ✉
+      </a>
+      <button type="button" class="share-btn share-copy" data-url="<?= e($postUrl) ?>"
+              aria-label="کپی لینک">
+        ⎘
+      </button>
+    </aside>
+  <?php endif; ?>
 
   <?php if (!empty($tags)): ?>
     <footer class="post-tags">

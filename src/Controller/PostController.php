@@ -67,6 +67,7 @@ final class PostController
         }
         $comments = $this->comments->approvedForPost($post->id);
         $bodyHtml = $this->markdown->toHtml($post->bodyMarkdown);
+        $toc = $this->markdown->extractToc($post->bodyMarkdown);
         $allowComments = (bool) $this->config->get('blog.allow_comments', true);
         $tags = $this->tags !== null ? $this->tags->forPost($post->id) : [];
         $related = $this->posts->relatedTo($post->id, 3);
@@ -87,16 +88,20 @@ final class PostController
             ));
         }
 
+        $postUrl = rtrim((string) $this->config->get('app.url'), '/') . '/post/' . rawurlencode($post->slug);
+
         $body = $this->view->render('post/show', [
             'title'           => $post->title . ' — ' . $this->config->get('app.name'),
             'post'            => $post,
             'bodyHtml'        => $bodyHtml,
+            'toc'             => $toc,
             'comments'        => $comments,
             'allowComments'   => $allowComments,
             'tags'            => $tags,
             'related'         => $related,
             'views'           => $views,
             'readingMinutes'  => $readingMinutes,
+            'postUrl'         => $postUrl,
             'user'            => AuthService::current(),
             'flash'           => [
                 'success' => Session::flash('success'),
@@ -107,7 +112,7 @@ final class PostController
             'seoData'         => [
                 'title'        => $post->title,
                 'description'  => $post->excerpt,
-                'url'          => rtrim((string) $this->config->get('app.url'), '/') . '/post/' . rawurlencode($post->slug),
+                'url'          => $postUrl,
                 'type'         => 'article',
                 'publishedAt'  => $post->publishedAt,
                 'authorName'   => $post->authorName,

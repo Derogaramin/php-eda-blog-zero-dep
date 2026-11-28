@@ -113,12 +113,45 @@
     btn.addEventListener('click', toggleTheme);
   }
 
+  // === Copy-to-clipboard for share buttons ===
+  function shareCopyButtons() {
+    document.querySelectorAll('.share-copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var url = btn.getAttribute('data-url');
+        if (!url) return;
+        // Use the Clipboard API when available, fallback to execCommand.
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            btn.classList.add('copied');
+            setTimeout(function () { btn.classList.remove('copied'); }, 1500);
+          }).catch(function () {
+            fallbackCopy(url, btn);
+          });
+        } else {
+          fallbackCopy(url, btn);
+        }
+      });
+    });
+  }
+  function fallbackCopy(url, btn) {
+    var ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); btn.classList.add('copied'); } catch (e) {}
+    document.body.removeChild(ta);
+    setTimeout(function () { btn.classList.remove('copied'); }, 1500);
+  }
+
   function init() {
     dismissFlashes();
     autoGrow();
     smoothAnchors();
     highlightNav();
     syncThemeButton();
+    shareCopyButtons();
   }
 
   if (document.readyState === 'loading') {

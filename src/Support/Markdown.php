@@ -30,8 +30,14 @@ final class Markdown
 
     /** Allowed attributes per tag. */
     private const ALLOWED_ATTR = [
-        'a'   => ['href', 'title'],
+        'a'   => ['href', 'title', 'class', 'aria-label'],
         'span' => [],
+        'h1'  => ['id'],
+        'h2'  => ['id'],
+        'h3'  => ['id'],
+        'h4'  => ['id'],
+        'h5'  => ['id'],
+        'h6'  => ['id'],
     ];
 
     public function toHtml(string $markdown): string
@@ -47,6 +53,7 @@ final class Markdown
         $inList = false;
         $inPre  = false;
         $inBlockquote = false;
+        $headings = [];
 
         foreach ($lines as $line) {
             // Code fence (```)
@@ -64,12 +71,18 @@ final class Markdown
                 $html[] = $line;
                 continue;
             }
-            // Headings
+            // Headings — generate IDs for TOC anchor links
             if (preg_match('/^(#{1,6})\s+(.*)$/', $line, $m)) {
                 $this->closeList($html, $inList);
                 $this->closeBlockquote($html, $inBlockquote);
                 $level = strlen($m[1]);
-                $html[] = "<h{$level}>" . $this->inline($m[2]) . "</h{$level}>";
+                $title = $m[2];
+                $id = $this->headingId($title, $headings);
+                $headings[] = ['level' => $level, 'title' => $title, 'id' => $id];
+                $html[] = "<h{$level} id=\"{$id}\">"
+                    . '<a href="#' . $id . '" class="heading-anchor" aria-label="لینک مستقیم"></a>'
+                    . $this->inline($title)
+                    . "</h{$level}>";
                 continue;
             }
             // Horizontal rule
@@ -151,6 +164,84 @@ final class Markdown
         ) ?? $text;
 
         return $text;
+    }
+
+    /**
+     * Build a Table of Contents from the markdown source.
+     * Returns an array of {level, title, id} for each H1-H3 heading.
+     * Returns empty array if fewer than 2 headings (no point in a TOC).
+     *
+     * @return array<int, array{level: int, title: string, id: string}>
+     */
+    public function extractToc(string $markdown): array
+    {
+        $escaped = htmlspecialchars($markdown, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $text = str_replace("\r\n", "\n", $escaped);
+        $lines = explode("\n", $text);
+        $headings = [];
+        $inPre = false;
+        foreach ($lines as $line) {
+            if (str_starts_with(trim($line), '```')) {
+                $inPre = !$inPre;
+                continue;
+            }
+            if ($inPre) {
+                continue;
+            }
+            if (preg_match('/^(#{1,3})\s+(.*)$/', $line, $m)) {
+                $level = strlen($m[1]);
+                $title = $m[2];
+                $id = $this->headingId($title, $headings);
+                $headings[] = ['level' => $level, 'title' => $title, 'id' => $id];
+            }
+        }
+        if (count($headings) < 2) {
+            return [];
+        }
+        return $headings;
+    }
+
+    /**
+     * Generate a URL-safe ID for a heading, ensuring uniqueness.
+     *
+     * @param array<int, array{id: string}> $existing
+     */
+    private function headingId(string $title, array $existing): string
+    {
+        // Strip HTML entities back to plain text
+        $plain = html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Persian digit + letter transliteration
+        $map = [
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            'ا' => 'a', 'ب' => 'b', 'پ' => 'p', 'ت' => 't', 'ث' => 's',
+            'ج' => 'j', 'چ' => 'ch', 'ح' => 'h', 'خ' => 'kh', 'د' => 'd',
+            'ر' => 'r', 'ز' => 'z', 'ژ' => 'zh', 'س' => 's', 'ش' => 'sh',
+            'ص' => 's', 'ط' => 't', 'ع' => 'a', 'غ' => 'gh', 'ف' => 'f',
+            'ق' => 'q', 'ک' => 'k', 'گ' => 'g', 'ل' => 'l', 'م' => 'm',
+            'ن' => 'n', 'و' => 'v', 'ه' => 'h', 'ی' => 'y', 'ئ' => 'y',
+            'ء' => '', 'أ' => 'a', 'إ' => 'i', 'آ' => 'a',
+        ];
+        $plain = strtr($plain, $map);
+        if (function_exists('transliterator_transliterate')) {
+            $plain = transliterator_transliterate('Any-Latin; Latin-ASCII; Lower()', $plain);
+        } else {
+            $plain = strtolower($plain);
+        }
+        $plain = preg_replace('/[^a-z0-9]+/', '-', (string) $plain) ?? '';
+        $plain = trim($plain, '-');
+        $plain = preg_replace('/-+/', '-', $plain) ?? $plain;
+        if ($plain === '') {
+            $plain = 'heading';
+        }
+        // Ensure uniqueness
+        $base = $plain;
+        $i = 1;
+        $existingIds = array_column($existing, 'id');
+        while (in_array($plain, $existingIds, true)) {
+            $plain = $base . '-' . (++$i);
+        }
+        return substr($plain, 0, 60);
     }
 
     private function closeList(array &$html, bool &$inList): void
