@@ -85,6 +85,7 @@ $container->set(EventStore::class, fn (Container $c): EventStore => new EventSto
 // === 4. Helpers ===
 $container->set(Slugify::class,  fn (Container $c): Slugify  => new Slugify());
 $container->set(Markdown::class, fn (Container $c): Markdown => new Markdown());
+$container->set(\App\Support\ReadingTime::class, fn (Container $c): \App\Support\ReadingTime => new \App\Support\ReadingTime());
 $container->set(View::class, fn (Container $c): View => new View(__DIR__ . '/../views'));
 
 // === 5. CSRF ===
@@ -143,6 +144,7 @@ $subscribers = [
     [\App\Event\Domain\CommentPosted::class,  new NotificationHandler($container->get(Logger::class))],
     [\App\Event\Domain\CommentPosted::class,  new RateLimitHandler($container->get(Database::class))],
     [\App\Event\Domain\TagsSynced::class,     $tagHandler],
+    [\App\Event\Domain\PostViewed::class,     new \App\Handler\PostViewHandler($container->get(Database::class))],
 ];
 
 // Register subscribers with the dispatcher eagerly.
@@ -160,6 +162,7 @@ foreach ($subscribers as [$eventClass, $handler]) {
             \App\Event\Domain\PostDeleted::class,
             \App\Event\Domain\CommentPosted::class,
             \App\Event\Domain\TagsSynced::class,
+            \App\Event\Domain\PostViewed::class,
         ] as $domainEventClass) {
             $dispatcher->subscribe($domainEventClass, $handler);
         }
@@ -184,6 +187,8 @@ $container->set(\App\Controller\PostController::class, fn (Container $c): \App\C
     $config,
     $c->get(Markdown::class),
     $c->get(\App\Repository\TagRepository::class),
+    $c->get(Dispatcher::class),
+    $c->get(\App\Support\ReadingTime::class),
 ));
 
 $container->set(\App\Controller\TagController::class, fn (Container $c): \App\Controller\TagController => new \App\Controller\TagController(

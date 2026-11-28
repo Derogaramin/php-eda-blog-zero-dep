@@ -19,6 +19,12 @@ include __DIR__ . '/../layout/header.php';
       <?php if ($post->authorName !== null): ?>
         <span class="post-author">نوشتهٔ <strong><a href="/author/<?= (int) $post->authorId ?>"><?= View::e($post->authorName) ?></a></strong></span>
       <?php endif; ?>
+      <span class="post-reading-time" title="زمان تخمینی مطالعه">
+        <span aria-hidden="true">⏱</span> <?= (int) $readingMinutes ?> دقیقه
+      </span>
+      <span class="post-views" title="تعداد بازدید">
+        <span aria-hidden="true">👁</span> <?= (int) $views ?> بازدید
+      </span>
       <span class="post-comments-link">
         <a href="#comments"><?= count($comments) ?> نظر</a>
       </span>

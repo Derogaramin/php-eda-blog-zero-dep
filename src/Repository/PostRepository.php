@@ -253,4 +253,69 @@ final class PostRepository
         }
         return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
     }
+
+    /** Total views for a post. */
+    public function viewsFor(int $postId): int
+    {
+        try {
+            return (int) $this->db->fetchScalar(
+                'SELECT COUNT(*) FROM post_views WHERE post_id = :pid',
+                ['pid' => $postId]
+            );
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Popular posts by view count (last N days, default all time).
+     *
+     * @return array<int, Post>
+     */
+    public function popularByViews(int $limit = 5, ?int $days = null): array
+    {
+        $since = $days !== null
+            ? date('c', time() - $days * 86400)
+            : '1970-01-01T00:00:00';
+        try {
+            $rows = $this->db->query(
+                'SELECT p.*, u.name AS author_name, '
+                . '(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = \'approved\') AS comment_count, '
+                . 'COUNT(pv.id) AS view_count '
+                . 'FROM posts p '
+                . 'LEFT JOIN users u ON u.id = p.author_id '
+                . 'LEFT JOIN post_views pv ON pv.post_id = p.id AND pv.viewed_at > :since '
+                . 'WHERE p.status = \'published\' '
+                . 'GROUP BY p.id '
+                . 'ORDER BY view_count DESC, p.published_at DESC '
+                . 'LIMIT :limit',
+                ['since' => $since, 'limit' => $limit]
+            );
+        } catch (\Throwable) {
+            // post_views table not yet created — fall back to recent
+            return $this->recentPublished($limit);
+        }
+        return array_map(static fn (array $r): Post => Post::fromRow($r), $rows);
+    }
+
+    /** Daily view counts for the last N days (for charts). */
+    public function viewsTimeSeries(int $days = 30): array
+    {
+        $since = date('Y-m-d', time() - ($days - 1) * 86400);
+        try {
+            $rows = $this->db->query(
+                "SELECT substr(viewed_at, 1, 10) AS day, COUNT(*) AS count "
+                . "FROM post_views WHERE viewed_at >= :since "
+                . "GROUP BY day ORDER BY day ASC",
+                ['since' => $since . 'T00:00:00']
+            );
+        } catch (\Throwable) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = ['day' => (string) $r['day'], 'count' => (int) $r['count']];
+        }
+        return $out;
+    }
 }

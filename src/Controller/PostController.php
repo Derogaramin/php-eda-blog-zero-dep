@@ -35,6 +35,8 @@ final class PostController
         private Config $config,
         private Markdown $markdown,
         private ?\App\Repository\TagRepository $tags = null,
+        private ?\App\Event\Dispatcher $dispatcher = null,
+        private ?\App\Support\ReadingTime $readingTime = null,
     ) {
     }
 
@@ -67,21 +69,39 @@ final class PostController
         $allowComments = (bool) $this->config->get('blog.allow_comments', true);
         $tags = $this->tags !== null ? $this->tags->forPost($post->id) : [];
         $related = $this->posts->relatedTo($post->id, 3);
+        $views = $this->posts->viewsFor($post->id);
+        $readingMinutes = $this->readingTime !== null
+            ? $this->readingTime->estimate($post->bodyMarkdown)
+            : 1;
+
+        // Emit PostViewed event — handlers record the view + audit it.
+        if ($this->dispatcher !== null) {
+            $user = AuthService::current();
+            $this->dispatcher->dispatch(new \App\Event\Domain\PostViewed(
+                postId:        $post->id,
+                slug:          $post->slug,
+                ip:            (string) ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'),
+                viewerUserId:  $user['id'] ?? null,
+                userAgent:     (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+            ));
+        }
 
         $body = $this->view->render('post/show', [
-            'title'         => $post->title . ' — ' . $this->config->get('app.name'),
-            'post'          => $post,
-            'bodyHtml'      => $bodyHtml,
-            'comments'      => $comments,
-            'allowComments' => $allowComments,
-            'tags'          => $tags,
-            'related'       => $related,
-            'user'          => AuthService::current(),
-            'flash'         => [
+            'title'           => $post->title . ' — ' . $this->config->get('app.name'),
+            'post'            => $post,
+            'bodyHtml'        => $bodyHtml,
+            'comments'        => $comments,
+            'allowComments'   => $allowComments,
+            'tags'            => $tags,
+            'related'         => $related,
+            'views'           => $views,
+            'readingMinutes'  => $readingMinutes,
+            'user'            => AuthService::current(),
+            'flash'           => [
                 'success' => Session::flash('success'),
                 'error'   => Session::flash('error'),
             ],
-            'csrf'          => $ctx['_csrf'] ?? null,
+            'csrf'            => $ctx['_csrf'] ?? null,
         ]);
         return (new Response())->html($body);
     }
