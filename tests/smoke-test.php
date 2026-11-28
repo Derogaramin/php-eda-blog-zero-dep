@@ -44,9 +44,13 @@ assert_true(App\Support\Slugify::make('Hello, World!') === 'hello-world', 'Slugi
 // --- 3. Markdown ---
 $md = new App\Support\Markdown();
 $out = $md->toHtml('# Title' . "\n\n" . 'Hello **bold** and *italic*.');
-assert_true(str_contains($out, '<h1>Title</h1>'),       'Markdown renders H1');
+assert_true(str_contains($out, '<h1') && str_contains($out, 'Title</h1>'), 'Markdown renders H1 (with id + anchor)');
 assert_true(str_contains($out, '<strong>bold</strong>'), 'Markdown renders bold');
 assert_true(str_contains($out, '<em>italic</em>'),      'Markdown renders italic');
+// TOC extraction
+$toc = $md->extractToc("# H1\n\n## H2\n\n### H3");
+assert_true(count($toc) === 3, 'extractToc returns 3 headings');
+assert_true(isset($toc[0]['id']) && $toc[0]['id'] !== '', 'TOC entries have non-empty ids');
 
 // --- 4. Markdown sanitization ---
 $malicious = '<script>alert(1)</script> <a href="javascript:alert(1)">click</a>';

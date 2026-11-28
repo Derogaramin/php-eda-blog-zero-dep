@@ -1431,6 +1431,65 @@ textarea.markdown-input {
   content: ' ✓';
 }
 
+/* ===== Views chart (admin dashboard) ===== */
+.views-chart-section {
+  margin-bottom: var(--space-8);
+}
+.views-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  height: 160px;
+  padding: var(--space-4) var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.views-bar {
+  flex: 1;
+  min-width: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-hover) 100%);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  padding: var(--space-1);
+  transition: filter 0.15s ease;
+  color: white;
+  font-size: 0.7rem;
+}
+.views-bar:hover {
+  filter: brightness(1.1);
+}
+.views-bar-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.views-bar-day {
+  position: absolute;
+  bottom: -20px;
+  font-size: 0.65rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  direction: ltr;
+}
+.popular-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 720px) {
   .site-header .container {

@@ -31,6 +31,7 @@ final class Post
         public string $updatedAt,
         public ?string $authorName = null,
         public int $commentCount = 0,
+        public int $viewCount = 0,
     ) {
     }
 
@@ -59,6 +60,7 @@ final class Post
             updatedAt:     (string) ($row['updated_at'] ?? ''),
             authorName:    $row['author_name'] ?? null,
             commentCount:  (int) ($row['comment_count'] ?? 0),
+            viewCount:     (int) ($row['view_count'] ?? 0),
         );
     }
 }

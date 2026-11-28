@@ -167,7 +167,7 @@ check(str_contains($createResult['redirect'] ?? '', '/post/'), 'Create redirects
 $postPage = curlGet('http://127.0.0.1:8765/post/pst-e2e-azmayshy');
 check($postPage['code'] === 200, "New post is reachable at its slug");
 check(str_contains($postPage['body'], 'پست E2E آزمایشی'), 'New post title appears on its page');
-check(str_contains($postPage['body'], '<h1>عنوان</h1>'), 'Markdown body was rendered to HTML');
+check(str_contains($postPage['body'], '<h1') && str_contains($postPage['body'], 'عنوان</h1>'), 'Markdown body was rendered to HTML (heading now has id + anchor)');
 
 // === Test 7: Post a comment (triggers CommentPosted) ===
 $csrf3 = extractCsrf($postPage['body']);

@@ -43,6 +43,8 @@ final class AdminController
         $recentPosts = $this->posts->all(5);
         $pendingComments = $this->comments->recent(5);
         $recentEvents = $this->eventStore->recent(10);
+        $popularPosts = $this->posts->popularByViews(5);
+        $viewsSeries = $this->posts->viewsTimeSeries(14);
 
         $body = $this->view->render('admin/dashboard', [
             'title'           => 'داشبورد مدیریت — ' . $this->config->get('app.name'),
@@ -50,11 +52,14 @@ final class AdminController
             'recentPosts'     => $recentPosts,
             'pendingComments' => $pendingComments,
             'recentEvents'    => $recentEvents,
+            'popularPosts'    => $popularPosts,
+            'viewsSeries'     => $viewsSeries,
             'stats'           => [
                 'posts'          => $this->posts->countPublished(),
                 'commentsTotal'  => $this->comments->countTotal(),
                 'commentsPending' => $this->comments->countPending(),
                 'users'          => $this->users->count(),
+                'totalViews'     => array_sum(array_column($viewsSeries, 'count')),
             ],
             'flash' => [
                 'success' => Session::flash('success'),
